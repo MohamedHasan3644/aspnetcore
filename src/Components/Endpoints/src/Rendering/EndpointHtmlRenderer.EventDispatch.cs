@@ -121,14 +121,14 @@ internal partial class EndpointHtmlRenderer
         return $"{baseUri}{path.TrimStart('/')}";
     }
 
-    private async Task OnNavigateTo(string uri)
+    private async Task OnNavigateTo(string uri, NavigationOptions options)
     {
         if (_httpContext.Response.HasStarted)
         {
             if (_streamingUpdatesWriter is { } streamingWriter)
             {
                 // Share the page's buffered writer so navigation cannot interrupt an in-progress flush.
-                HandleNavigationAfterResponseStarted(streamingWriter, _httpContext, uri);
+                HandleNavigationAfterResponseStarted(streamingWriter, _httpContext, uri, options.ForceLoad);
                 SignalRendererToFinishRendering();
                 await streamingWriter.FlushAsync();
                 return;
@@ -137,12 +137,12 @@ internal partial class EndpointHtmlRenderer
             var defaultBufferSize = 16 * 1024;
             await using var writer = new HttpResponseStreamWriter(_httpContext.Response.Body, Encoding.UTF8, defaultBufferSize, ArrayPool<byte>.Shared, ArrayPool<char>.Shared);
             using var bufferWriter = new BufferedTextWriter(writer);
-            HandleNavigationAfterResponseStarted(bufferWriter, _httpContext, uri);
+            HandleNavigationAfterResponseStarted(bufferWriter, _httpContext, uri, options.ForceLoad);
             await bufferWriter.FlushAsync();
         }
         else
         {
-            await HandleNavigationBeforeResponseStarted(_httpContext, uri);
+            await HandleNavigationBeforeResponseStarted(_httpContext, uri, options.ForceLoad);
         }
         SignalRendererToFinishRendering();
     }

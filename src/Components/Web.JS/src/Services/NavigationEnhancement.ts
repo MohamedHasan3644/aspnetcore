@@ -295,7 +295,11 @@ export async function performEnhancedPageLoad(internalDestinationHref: string, i
       // For enhanced nav redirecting to an external URL, we'll get a special Blazor-specific redirection command
       const externalRedirectionUrl = response.headers.get('blazor-enhanced-nav-redirect-location');
       if (changeUrl && externalRedirectionUrl) {
-        location.replace(externalRedirectionUrl);
+        if (response.headers.get('blazor-enhanced-nav-redirect-push') === 'true') {
+          location.assign(externalRedirectionUrl);
+        } else {
+          location.replace(externalRedirectionUrl);
+        }
         return;
       }
 

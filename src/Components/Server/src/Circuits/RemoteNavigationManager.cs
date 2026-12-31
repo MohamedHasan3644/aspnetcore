@@ -22,7 +22,7 @@ internal sealed partial class RemoteNavigationManager : NavigationManager, IHost
     [FeatureSwitchDefinition(_disableThrowNavigationException)]
     private static bool _throwNavigationException { get; } =
         !AppContext.TryGetSwitch(_disableThrowNavigationException, out var switchValue) || !switchValue;
-    private Func<string, Task>? _onNavigateTo;
+    private Func<string, NavigationOptions, Task>? _onNavigateTo;
 
     public event EventHandler<Exception>? UnhandledException;
 
@@ -58,6 +58,10 @@ internal sealed partial class RemoteNavigationManager : NavigationManager, IHost
     /// <param name="uri">The absolute URI.</param>
     /// <param name="onNavigateTo">A delegate that points to a method handling navigation events. </param>
     public void Initialize(string baseUri, string uri, Func<string, Task> onNavigateTo)
+        => Initialize(baseUri, uri, (destination, _) => onNavigateTo(destination));
+
+    /// <inheritdoc />
+    public void Initialize(string baseUri, string uri, Func<string, NavigationOptions, Task> onNavigateTo)
     {
         _onNavigateTo += onNavigateTo;
         base.Initialize(baseUri, uri);
@@ -109,13 +113,13 @@ internal sealed partial class RemoteNavigationManager : NavigationManager, IHost
             var absoluteUriString = ToAbsoluteUri(uri).AbsoluteUri;
             if (_throwNavigationException)
             {
-                throw new NavigationException(absoluteUriString);
+                throw new NavigationException(absoluteUriString) { ForceLoad = options.ForceLoad };
             }
             if (_onNavigateTo == null)
             {
                 throw new InvalidOperationException($"'{GetType().Name}' method for endpoint-based navigation has not been initialized.");
             }
-            _ = _onNavigateTo(absoluteUriString);
+            _ = _onNavigateTo(absoluteUriString, options);
             return;
         }
 
@@ -172,7 +176,7 @@ internal sealed partial class RemoteNavigationManager : NavigationManager, IHost
             {
                 throw new InvalidOperationException($"'{GetType().Name}' method for endpoint-based navigation has not been initialized.");
             }
-            _ = _onNavigateTo(absoluteUriString);
+            _ = _onNavigateTo(absoluteUriString, default);
             return;
         }
 

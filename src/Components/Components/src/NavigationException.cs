@@ -20,4 +20,9 @@ public class NavigationException : Exception
     /// Gets the uri to which navigation was attempted.
     /// </summary>
     public string Location { get; }
+
+    /// <summary>
+    /// Gets whether navigation should bypass client-side routing and force the browser to load the page from the server.
+    /// </summary>
+    public bool ForceLoad { get; init; }
 }

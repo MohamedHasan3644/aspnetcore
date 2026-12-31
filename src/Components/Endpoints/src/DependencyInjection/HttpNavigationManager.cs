@@ -18,11 +18,14 @@ internal sealed class HttpNavigationManager : NavigationManager, IHostEnvironmen
     [FeatureSwitchDefinition(_disableThrowNavigationException)]
     private static bool _throwNavigationException => s_throwNavigationException;
 
-    private Func<string, Task>? _onNavigateTo;
+    private Func<string, NavigationOptions, Task>? _onNavigateTo;
 
     void IHostEnvironmentNavigationManager.Initialize(string baseUri, string uri) => Initialize(baseUri, uri);
 
     void IHostEnvironmentNavigationManager.Initialize(string baseUri, string uri, Func<string, Task> onNavigateTo)
+        => ((IHostEnvironmentNavigationManager)this).Initialize(baseUri, uri, (destination, _) => onNavigateTo(destination));
+
+    void IHostEnvironmentNavigationManager.Initialize(string baseUri, string uri, Func<string, NavigationOptions, Task> onNavigateTo)
     {
         _onNavigateTo = onNavigateTo;
         Initialize(baseUri, uri);
@@ -33,7 +36,7 @@ internal sealed class HttpNavigationManager : NavigationManager, IHostEnvironmen
         var absoluteUriString = ToAbsoluteUri(uri).AbsoluteUri;
         if (_throwNavigationException)
         {
-            throw new NavigationException(absoluteUriString);
+            throw new NavigationException(absoluteUriString) { ForceLoad = options.ForceLoad };
         }
         else
         {
@@ -46,7 +49,7 @@ internal sealed class HttpNavigationManager : NavigationManager, IHostEnvironmen
             {
                 throw new InvalidOperationException($"'{GetType().Name}' method for endpoint-based navigation has not been initialized.");
             }
-            await _onNavigateTo(absoluteUriString);
+            await _onNavigateTo(absoluteUriString, options);
         }
     }
 }

@@ -1,1 +1,4 @@
 #nullable enable
+Microsoft.AspNetCore.Components.NavigationException.ForceLoad.get -> bool
+Microsoft.AspNetCore.Components.NavigationException.ForceLoad.init -> void
+Microsoft.AspNetCore.Components.Routing.IHostEnvironmentNavigationManager.Initialize(string! baseUri, string! uri, System.Func<string!, Microsoft.AspNetCore.Components.NavigationOptions, System.Threading.Tasks.Task!>! onNavigateTo) -> void

@@ -2,6 +2,7 @@
 @attribute [StreamRendering]
 @inject NavigationManager Nav
 @inject ExternalNavigationTarget ExternalNavigationTarget
+@inject Components.TestServer.Services.AsyncOperationService AsyncOperation
 
 <h1>Streaming GET</h1>
 
@@ -9,9 +10,19 @@
     [SupplyParameterFromQuery]
     public bool External { get; set; }
 
+    [SupplyParameterFromQuery]
+    public bool ForceLoad { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
-        await Task.Delay(500);
-        Nav.NavigateTo(External ? ExternalNavigationTarget.UriWithQuery : "nav/scroll-to-hash?foo=🙂#some-content");
+        if (ForceLoad)
+        {
+            await AsyncOperation.Start("force-load-streaming-get");
+        }
+        else
+        {
+            await Task.Delay(500);
+        }
+        Nav.NavigateTo(External ? ExternalNavigationTarget.UriWithQuery : "nav/scroll-to-hash?foo=🙂#some-content", forceLoad: ForceLoad);
     }
 }

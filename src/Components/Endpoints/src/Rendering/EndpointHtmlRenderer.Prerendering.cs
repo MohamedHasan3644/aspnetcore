@@ -246,21 +246,26 @@ internal partial class EndpointHtmlRenderer
         }
         else
         {
-            return HandleNavigationBeforeResponseStarted(httpContext, navigationException.Location);
+            return HandleNavigationBeforeResponseStarted(httpContext, navigationException.Location, navigationException.ForceLoad);
         }
     }
 
-    private static ValueTask<PrerenderedComponentHtmlContent> HandleNavigationBeforeResponseStarted(HttpContext httpContext, string destinationLocation)
+    private static ValueTask<PrerenderedComponentHtmlContent> HandleNavigationBeforeResponseStarted(HttpContext httpContext, string destinationLocation, bool forceLoad)
     {
-        if (IsPossibleExternalDestination(httpContext.Request, destinationLocation)
+        if ((forceLoad || IsPossibleExternalDestination(httpContext.Request, destinationLocation))
             && IsProgressivelyEnhancedNavigation(httpContext.Request))
         {
-            // For progressively-enhanced nav, we prefer to use opaque redirections for external URLs rather than
+            // For progressively-enhanced nav, we use opaque redirections for forced loads and external URLs rather than
             // forcing the request to be retried, since that allows post-redirect-get to work, plus avoids a
             // duplicated request. The client can't rely on receiving this header, though, since non-Blazor endpoints
             // wouldn't return it.
             httpContext.Response.Headers.Add("blazor-enhanced-nav-redirect-location",
                 OpaqueRedirection.CreateProtectedRedirectionUrl(httpContext, destinationLocation));
+            if (forceLoad && HttpMethods.IsPost(httpContext.Request.Method)
+                && !IsPossibleExternalDestination(httpContext.Request, destinationLocation))
+            {
+                httpContext.Response.Headers.Add("blazor-enhanced-nav-redirect-push", "true");
+            }
             return new ValueTask<PrerenderedComponentHtmlContent>(PrerenderedComponentHtmlContent.Empty);
         }
         else

@@ -24,4 +24,13 @@ public interface IHostEnvironmentNavigationManager
     /// <param name="onNavigateTo">A delegate that points to a method handling navigation events. </param>
     void Initialize(string baseUri, string uri, Func<string, Task> onNavigateTo) =>
         Initialize(baseUri, uri);
+
+    /// <summary>
+    /// Initializes the <see cref="NavigationManager" />.
+    /// </summary>
+    /// <param name="baseUri">The base URI.</param>
+    /// <param name="uri">The absolute URI.</param>
+    /// <param name="onNavigateTo">A delegate that handles navigation events and their options.</param>
+    void Initialize(string baseUri, string uri, Func<string, NavigationOptions, Task> onNavigateTo) =>
+        Initialize(baseUri, uri, destination => onNavigateTo(destination, new NavigationOptions()));
 }

@@ -63,6 +63,24 @@
     </li>
 </ul>
 
+<h2>Forced loads during enhanced navigation</h2>
+<ul>
+    <li><a id="force-load-get" href="redirect/get?forceLoad=true">Forced GET redirection</a></li>
+    <li><a id="force-load-streaming-get" href="redirect/streaming/get?forceLoad=true">Forced streaming GET redirection</a></li>
+    <li>
+        <form id="force-load-post" @formname="myform" method="post" action="redirect/post?forceLoad=true" data-enhance>
+            <AntiforgeryToken />
+            <button>Forced POST redirection</button>
+        </form>
+    </li>
+    <li>
+        <form id="force-load-streaming-post" @formname="myform" method="post" action="redirect/streaming/post?forceLoad=true" data-enhance>
+            <AntiforgeryToken />
+            <button>Forced streaming POST redirection</button>
+        </form>
+    </li>
+</ul>
+
 <h2>Enhanced nav to non-Blazor endpoint cases</h2>
 <p>
     In these cases we can't rely on the server doing anything special to participate in the process.

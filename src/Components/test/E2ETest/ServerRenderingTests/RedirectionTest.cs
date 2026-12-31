@@ -1,6 +1,7 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Net.Http;
 using Components.TestServer.RazorComponents;
 using Microsoft.AspNetCore.Components.E2ETest.Infrastructure;
 using Microsoft.AspNetCore.Components.E2ETest.Infrastructure.ServerFixtures;
@@ -262,6 +263,36 @@ public class RedirectionTest :
         // See that 'back' takes you to the place from before the redirection
         Browser.Navigate().Back();
         Browser.Equal("Redirections", () => _originalH1Element.Text);
+        Assert.EndsWith("/subdir/redirect", Browser.Url);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task RedirectEnhancedNavigationWithForceLoadReloadsDocument(bool streaming, bool post)
+    {
+        var originalDocument = Browser.Exists(By.TagName("html"));
+        var streamingPrefix = streaming ? "streaming-" : "";
+        var selector = post ? $"#force-load-{streamingPrefix}post button" : $"#force-load-{streamingPrefix}get";
+        Browser.Exists(By.CssSelector(selector)).Click();
+
+        if (streaming)
+        {
+            Browser.Equal(post ? "Streaming POST" : "Streaming GET", () => Browser.Exists(By.TagName("h1")).Text);
+            using var client = new HttpClient { BaseAddress = _serverFixture.RootUri };
+            using var response = await client.PostAsync($"subdir/forms/streaming-rendering/complete/force-load-streaming-{(post ? "post" : "get")}", content: null);
+            response.EnsureSuccessStatusCode();
+        }
+
+        AssertElementRemoved(originalDocument);
+        Browser.Equal("Scroll to hash", () => Browser.Exists(By.TagName("h1")).Text);
+        Browser.True(() => Browser.GetScrollY() > 500);
+        Assert.EndsWith("/subdir/nav/scroll-to-hash?foo=%F0%9F%99%82#some-content", Browser.Url);
+
+        Browser.Navigate().Back();
+        Browser.Equal("Redirections", () => Browser.Exists(By.TagName("h1")).Text);
         Assert.EndsWith("/subdir/redirect", Browser.Url);
     }
 

@@ -2,6 +2,7 @@
 @attribute [StreamRendering]
 @inject NavigationManager Nav
 @inject ExternalNavigationTarget ExternalNavigationTarget
+@inject Components.TestServer.Services.AsyncOperationService AsyncOperation
 @using Microsoft.AspNetCore.Components.Forms
 
 <h1>Streaming POST</h1>
@@ -11,9 +12,18 @@
 @code {
     [SupplyParameterFromQuery] public bool External { get; set; }
 
+    [SupplyParameterFromQuery] public bool ForceLoad { get; set; }
+
     private async Task DoRedirectionAsync()
     {
-        await Task.Delay(500);
-        Nav.NavigateTo(External ? ExternalNavigationTarget.UriWithQuery : "nav/scroll-to-hash?foo=🙂#some-content");
+        if (ForceLoad)
+        {
+            await AsyncOperation.Start("force-load-streaming-post");
+        }
+        else
+        {
+            await Task.Delay(500);
+        }
+        Nav.NavigateTo(External ? ExternalNavigationTarget.UriWithQuery : "nav/scroll-to-hash?foo=🙂#some-content", forceLoad: ForceLoad);
     }
 }

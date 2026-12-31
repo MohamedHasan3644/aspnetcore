@@ -8,9 +8,12 @@
     [SupplyParameterFromQuery]
     public bool External { get; set; }
 
+    [SupplyParameterFromQuery]
+    public bool ForceLoad { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         await Task.Delay(500);
-        Nav.NavigateTo(External ? ExternalNavigationTarget.UriWithQuery : "nav/scroll-to-hash?foo=🙂#some-content");
+        Nav.NavigateTo(External ? ExternalNavigationTarget.UriWithQuery : "nav/scroll-to-hash?foo=🙂#some-content", forceLoad: ForceLoad);
     }
 }

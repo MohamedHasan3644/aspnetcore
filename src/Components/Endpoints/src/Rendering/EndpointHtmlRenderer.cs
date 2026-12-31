@@ -90,7 +90,7 @@ internal partial class EndpointHtmlRenderer : StaticHtmlRenderer, IComponentPrer
         ((IHostEnvironmentNavigationManager)navigationManager)?.Initialize(
             GetContextBaseUri(httpContext.Request),
             GetFullUri(httpContext.Request),
-            uri => GetErrorHandledTask(OnNavigateTo(uri)));
+            (uri, options) => GetErrorHandledTask(OnNavigateTo(uri, options)));
 
         navigationManager?.OnNotFound += (sender, args) => NotFoundEventArgs = args;
 

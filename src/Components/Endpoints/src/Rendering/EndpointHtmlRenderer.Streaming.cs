@@ -77,7 +77,7 @@ internal partial class EndpointHtmlRenderer
         }
         catch (NavigationException navigationException)
         {
-            HandleNavigationAfterResponseStarted(writer, httpContext, navigationException.Location);
+            HandleNavigationAfterResponseStarted(writer, httpContext, navigationException.Location, navigationException.ForceLoad);
         }
         catch (Exception ex)
         {
@@ -234,11 +234,11 @@ internal partial class EndpointHtmlRenderer
         WriteResponseTemplate(writer, httpContext, protectedDestinationUrl, useEnhancedNav: true);
     }
 
-    private static void HandleNavigationAfterResponseStarted(TextWriter writer, HttpContext httpContext, string destinationUrl)
+    private static void HandleNavigationAfterResponseStarted(TextWriter writer, HttpContext httpContext, string destinationUrl, bool forceLoad)
     {
         var protectedDestinationUrl = HtmlEncoder.Default.Encode(OpaqueRedirection.CreateProtectedRedirectionUrl(httpContext, destinationUrl));
         writer.Write("<blazor-ssr><template type=\"redirection\"");
-        bool useEnhancedNav = IsProgressivelyEnhancedNavigation(httpContext.Request);
+        bool useEnhancedNav = !forceLoad && IsProgressivelyEnhancedNavigation(httpContext.Request);
         WriteResponseTemplate(writer, httpContext, protectedDestinationUrl, useEnhancedNav);
     }
 

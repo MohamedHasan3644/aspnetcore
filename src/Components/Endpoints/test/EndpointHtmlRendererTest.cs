@@ -1113,6 +1113,44 @@ public class EndpointHtmlRendererTest
         Assert.Equal("http://localhost/redirect", ctx.Response.Headers.Location);
     }
 
+    [ConditionalTheory]
+    [RemoteExecutionSupported]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HtmlHelper_ForcedEnhancedNavigationToInternalDestination_UsesOpaqueRedirect(bool disableThrowNavigationException)
+    {
+        var options = new RemoteInvokeOptions();
+        options.RuntimeConfigurationOptions.Add(
+            "Microsoft.AspNetCore.Components.Endpoints.NavigationManager.DisableThrowNavigationException",
+            disableThrowNavigationException.ToString().ToLowerInvariant());
+
+        using var remoteHandle = RemoteExecutor.Invoke(static async () =>
+        {
+            await using var services = CreateDefaultServiceCollection().BuildServiceProvider();
+            await using var renderer = new TestEndpointHtmlRenderer(services, NullLoggerFactory.Instance);
+            var context = new DefaultHttpContext { RequestServices = services };
+            context.Request.Scheme = "http";
+            context.Request.Host = new HostString("localhost");
+            context.Request.Method = HttpMethods.Post;
+            context.Request.Headers.Accept = "text/html; blazor-enhanced-nav=on";
+
+            await renderer.PrerenderComponentAsync(
+                context,
+                typeof(RedirectComponent),
+                null,
+                ParameterView.FromDictionary(new Dictionary<string, object>
+                {
+                    [nameof(RedirectComponent.RedirectUri)] = "http://localhost/redirect",
+                    [nameof(RedirectComponent.Force)] = true,
+                }));
+
+            Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+            Assert.False(context.Response.Headers.ContainsKey("Location"));
+            Assert.StartsWith("_framework/opaque-redirect?url=", context.Response.Headers["blazor-enhanced-nav-redirect-location"].ToString());
+            Assert.Equal("true", context.Response.Headers["blazor-enhanced-nav-redirect-push"]);
+        }, options);
+    }
+
     [Fact]
     public async Task Renderer_WhenNoNotFoundPathProvided_Throws()
     {
